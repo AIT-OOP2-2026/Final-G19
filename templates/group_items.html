@@ -32,6 +32,8 @@
     .form-buttons { display: flex; gap: 8px; margin-top: 16px; }
     .group-add { margin-top: 20px; }
     .empty { color: #888; padding: 16px 0; }
+    .hint { font-size: 12px; color: #888; margin-top: 4px; }
+    .kind { font-size: 12px; padding: 1px 6px; border-radius: 4px; background: #eef2f7; color: #555; }
 </style>
 {% endblock %}
 
@@ -61,6 +63,7 @@
             <tr class="{{ 'danger' if days <= 3 else ('warning' if days <= 7 else '') }}">
                 <td>{{ item.name }}</td>
                 <td class="limit">
+                    {% if item.kind %}<span class="kind">{{ item.kind }}</span><br>{% endif %}
                     {{ item.expire_date.strftime('%Y/%m/%d') }}<br>
                     {% if days < 0 %}（{{ -days }}日過ぎています）
                     {% elif days == 0 %}（今日まで）
@@ -102,16 +105,40 @@
             <input type="text" name="name" required value="{{ edit_item.name if edit_item else '' }}">
 
             <label>グループ</label>
-            <select name="group_id">
+            <select name="group_id" id="group-select">
                 {% for g in groups %}
                 {% set selected_id = edit_item.group_id if edit_item else current_group.id %}
-                <option value="{{ g.id }}" {{ 'selected' if g.id == selected_id else '' }}>{{ g.name }}</option>
+                <option value="{{ g.id }}" data-name="{{ g.name }}" {{ 'selected' if g.id == selected_id else '' }}>{{ g.name }}</option>
                 {% endfor %}
             </select>
 
-            <label>期限日</label>
-            <input type="date" name="expire_date" required
-                   value="{{ edit_item.expire_date.isoformat() if edit_item else '' }}">
+            <!-- 期限日（食材以外、または編集のとき） -->
+            <div id="normal-date">
+                <label>期限日</label>
+                <input type="date" name="expire_date" id="expire-date"
+                       value="{{ edit_item.expire_date.isoformat() if edit_item else '' }}">
+            </div>
+
+            {% if edit_item %}
+            <!-- 編集のとき：食材なら期限の種類を選べる -->
+            <div id="food-area">
+                <label>期限の種類</label>
+                <select name="kind">
+                    {% for k in food_kinds %}
+                    <option value="{{ k }}" {{ 'selected' if edit_item.kind == k else '' }}>{{ k }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% else %}
+            <!-- 追加のとき：食材なら消費期限と賞味期限を一度に入れられる -->
+            <div id="food-area">
+                <label>消費期限</label>
+                <input type="date" name="expire_date_shohi" id="date-shohi">
+                <label>賞味期限</label>
+                <input type="date" name="expire_date_shomi" id="date-shomi">
+                <p class="hint">どちらか片方だけでもOK</p>
+            </div>
+            {% endif %}
 
             <label>購入日（任意）</label>
             <input type="date" name="purchased_date"
@@ -129,7 +156,7 @@
         </form>
 
         <!-- グループ追加 -->
-        <div class="group-add">
+        <div class="group-add" id="group-add">
             <h2>グループの追加</h2>
             <form method="post" action="{{ url_for('item.group_add') }}">
                 <label>グループ名</label>
@@ -144,4 +171,41 @@
     </div>
 
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // グループで「食材」を選んだときだけ、食材用の入力欄を出す
+    const isEdit = {{ 'true' if edit_item else 'false' }};
+    const groupSelect = document.getElementById('group-select');
+    const foodArea = document.getElementById('food-area');
+    const normalDate = document.getElementById('normal-date');
+    const expireDate = document.getElementById('expire-date');
+
+    function isFood() {
+        return groupSelect.options[groupSelect.selectedIndex].dataset.name === '{{ food_group_name }}';
+    }
+
+    function updateForm() {
+        foodArea.style.display = isFood() ? 'block' : 'none';
+        // 追加で食材のときは、ふつうの期限日は使わない
+        const useNormal = isEdit || !isFood();
+        normalDate.style.display = useNormal ? 'block' : 'none';
+        expireDate.required = useNormal;
+    }
+    groupSelect.addEventListener('change', updateForm);
+    updateForm();
+
+    // 食材を追加するとき、消費期限も賞味期限も空なら保存しない
+    groupSelect.form.addEventListener('submit', function (e) {
+        if (!isEdit && isFood()) {
+            const shohi = document.getElementById('date-shohi').value;
+            const shomi = document.getElementById('date-shomi').value;
+            if (!shohi && !shomi) {
+                alert('消費期限か賞味期限のどちらかを入力してください');
+                e.preventDefault();
+            }
+        }
+    });
+</script>
 {% endblock %}

@@ -6,6 +6,19 @@ from models.item import Item
 item_bp = Blueprint('item', __name__)
 
 
+FOOD_GROUP_NAME = '食材'
+FOOD_KINDS = ['消費期限', '賞味期限']
+
+
+def get_kind(group_id):
+    """食材グループのときだけ、フォームの「期限の種類」を使う。それ以外は None"""
+    group = Group.get_or_none(Group.id == group_id)
+    kind = request.form.get('kind')
+    if group and group.name == FOOD_GROUP_NAME and kind in FOOD_KINDS:
+        return kind
+    return None
+
+
 def to_date(text):
     """フォームの日付（'2026-12-24' の形）を date に変える。空なら None"""
     if not text:
@@ -44,6 +57,8 @@ def group_items(group_id):
                            items=items,
                            edit_item=edit_item,
                            q=q,
+                           food_kinds=FOOD_KINDS,
+                           food_group_name=FOOD_GROUP_NAME,
                            today=date.today())
 
 
@@ -51,13 +66,28 @@ def group_items(group_id):
 @item_bp.route('/item/add', methods=['POST'])
 def item_add():
     group_id = int(request.form['group_id'])
-    Item.create(
+    group = Group.get_or_none(Group.id == group_id)
+
+    # どのアイテムにも共通の項目
+    common = dict(
         group=group_id,
         name=request.form['name'],
-        expire_date=to_date(request.form['expire_date']),
         purchased_date=to_date(request.form.get('purchased_date')),
         memo=request.form.get('memo') or None,
     )
+
+    if group and group.name == FOOD_GROUP_NAME:
+        # 食材：消費期限と賞味期限を一度に入れられる
+        # 入力されたほうだけ、それぞれ1件ずつ保存する（カレンダーで色を分けるため）
+        dates = [('消費期限', request.form.get('expire_date_shohi')),
+                 ('賞味期限', request.form.get('expire_date_shomi'))]
+        for kind, text in dates:
+            if text:
+                Item.create(expire_date=to_date(text), kind=kind, **common)
+    else:
+        # 食材以外：期限日は1つ
+        Item.create(expire_date=to_date(request.form['expire_date']), kind=None, **common)
+
     return redirect(url_for('item.group_items', group_id=group_id))
 
 
@@ -72,6 +102,7 @@ def item_edit(item_id):
     item.expire_date = to_date(request.form['expire_date'])
     item.purchased_date = to_date(request.form.get('purchased_date'))
     item.memo = request.form.get('memo') or None
+    item.kind = get_kind(item.group_id)
     item.save()
     return redirect(url_for('item.group_items', group_id=item.group_id))
 
