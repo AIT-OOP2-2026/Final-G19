@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>キゲン・カレンダー</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="layout">
+        <!-- 左の細いタブ（グループ一覧） -->
+        <aside class="sidebar">
+            <div class="logo">キゲン・カレンダー</div>
+            <nav class="group-tabs">
+                {% for g in groups %}
+                <a href="{{ url_for('item.group_items', group_id=g.id) }}" class="tab-item">
+                    <span class="dot" style="background: {{ g.color }};"></span>
+                    {{ g.name }}
+                </a>
+                {% endfor %}
+                <a href="#" class="tab-add">＋ グループ追加</a>
+            </nav>
+        </aside>
+
+        <!-- 右メインエリア -->
+        <main class="main-content">
+            <header class="topbar">
+                <h1>{% block page_title %}キゲン・カレンダー{% endblock %}</h1>
+                <div class="view-switch">
+                    <a href="{{ url_for('main.calendar_view') }}" class="{{ 'active' if active_tab == 'calendar' else '' }}">カレンダー</a>
+                    <a href="{{ url_for('main.list_view') }}" class="{{ 'active' if active_tab == 'list' else '' }}">一覧</a>
+                </div>
+            </header>
+
+            <section class="content-body">
+                {% block content %}{% endblock %}
+            </section>
+        </main>
+    </div>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
