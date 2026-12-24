@@ -1,6 +1,147 @@
 {% extends "base.html" %}
 {% block page_title %}{{ current_group.name if current_group else 'グループ' }}{% endblock %}
+
+{% block head %}
+<style>
+    /* この画面だけで使うデザイン（style.css は共通なので触らない） */
+    .item-page { display: flex; gap: 20px; align-items: flex-start; }
+    .panel { background: #fff; border: 1px solid #e0e4e8; border-radius: 10px; padding: 20px; }
+    .item-list { flex: 2; }
+    .item-form { flex: 1; min-width: 280px; }
+    .panel h2 { font-size: 18px; margin-bottom: 14px; }
+    .search { margin-bottom: 12px; display: flex; gap: 6px; }
+    .search input { flex: 1; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #eef1f4; text-align: left; vertical-align: middle; }
+    th { background: #f8fafc; color: #555; }
+    tr.danger { background: #fdecec; }     /* 期限まで3日以内 */
+    tr.warning { background: #fff5e6; }    /* 期限まで7日以内 */
+    tr.danger .limit { color: #dc2626; }
+    tr.warning .limit { color: #ea580c; }
+    .ops { display: flex; gap: 6px; }
+    .ops form { margin: 0; }
+    .btn { padding: 4px 10px; border-radius: 6px; border: 1px solid; background: #fff; cursor: pointer; font-size: 13px; text-decoration: none; display: inline-block; }
+    .btn-edit { color: #2563eb; border-color: #2563eb; }
+    .btn-del { color: #dc2626; border-color: #dc2626; }
+    .btn-done { color: #16a34a; border-color: #16a34a; }
+    .btn-main { background: #3b82f6; color: #fff; border-color: #3b82f6; padding: 8px 16px; font-size: 14px; }
+    .btn-sub { color: #333; border-color: #cbd5e1; padding: 8px 16px; font-size: 14px; }
+    .item-form label { display: block; font-size: 13px; margin: 12px 0 4px; }
+    .item-form input, .item-form select, .item-form textarea {
+        width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    .form-buttons { display: flex; gap: 8px; margin-top: 16px; }
+    .group-add { margin-top: 20px; }
+    .empty { color: #888; padding: 16px 0; }
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- TODO: k25061 左にアイテム一覧テーブル、右に追加・編集・削除フォームを実装 -->
-<p>ここに「{{ current_group.name if current_group else '' }}」のアイテム一覧と追加・編集・削除フォームが入ります</p>
+<div class="item-page">
+
+    <!-- 左：アイテム一覧 -->
+    <div class="panel item-list">
+        <h2>「{{ current_group.name }}」のアイテム一覧（全{{ items|length }}件）</h2>
+
+        <form class="search" method="get" action="{{ url_for('item.group_items', group_id=current_group.id) }}">
+            <input type="text" name="q" value="{{ q }}" placeholder="名前で検索">
+            <button type="submit" class="btn btn-sub">検索</button>
+        </form>
+
+        {% if items %}
+        <table>
+            <tr>
+                <th>アイテム名</th>
+                <th>期限日</th>
+                <th>購入日</th>
+                <th>保管場所・メモ</th>
+                <th>操作</th>
+            </tr>
+            {% for item in items %}
+            {% set days = (item.expire_date - today).days %}
+            <tr class="{{ 'danger' if days <= 3 else ('warning' if days <= 7 else '') }}">
+                <td>{{ item.name }}</td>
+                <td class="limit">
+                    {{ item.expire_date.strftime('%Y/%m/%d') }}<br>
+                    {% if days < 0 %}（{{ -days }}日過ぎています）
+                    {% elif days == 0 %}（今日まで）
+                    {% else %}（あと{{ days }}日）{% endif %}
+                </td>
+                <td>{{ item.purchased_date.strftime('%Y/%m/%d') if item.purchased_date else '' }}</td>
+                <td>{{ item.memo or '' }}</td>
+                <td>
+                    <div class="ops">
+                        <a class="btn btn-edit" href="{{ url_for('item.group_items', group_id=current_group.id, edit=item.id) }}">編集</a>
+                        <form method="post" action="{{ url_for('item.item_delete', item_id=item.id) }}"
+                              onsubmit="return confirm('「{{ item.name }}」を本当に削除しますか？');">
+                            <button type="submit" class="btn btn-del">削除</button>
+                        </form>
+                        <form method="post" action="{{ url_for('item.item_consume', item_id=item.id) }}">
+                            <button type="submit" class="btn btn-done">✓ 消費済み</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p class="empty">アイテムがまだありません。右のフォームから追加してください。</p>
+        {% endif %}
+    </div>
+
+    <!-- 右：追加・編集フォーム -->
+    <div class="panel item-form">
+        {% if edit_item %}
+        <h2>アイテムの編集</h2>
+        <form method="post" action="{{ url_for('item.item_edit', item_id=edit_item.id) }}">
+        {% else %}
+        <h2>アイテムの追加</h2>
+        <form method="post" action="{{ url_for('item.item_add') }}">
+        {% endif %}
+
+            <label>アイテム名</label>
+            <input type="text" name="name" required value="{{ edit_item.name if edit_item else '' }}">
+
+            <label>グループ</label>
+            <select name="group_id">
+                {% for g in groups %}
+                {% set selected_id = edit_item.group_id if edit_item else current_group.id %}
+                <option value="{{ g.id }}" {{ 'selected' if g.id == selected_id else '' }}>{{ g.name }}</option>
+                {% endfor %}
+            </select>
+
+            <label>期限日</label>
+            <input type="date" name="expire_date" required
+                   value="{{ edit_item.expire_date.isoformat() if edit_item else '' }}">
+
+            <label>購入日（任意）</label>
+            <input type="date" name="purchased_date"
+                   value="{{ edit_item.purchased_date.isoformat() if edit_item and edit_item.purchased_date else '' }}">
+
+            <label>保管場所・メモ（任意）</label>
+            <textarea name="memo" rows="3">{{ edit_item.memo if edit_item and edit_item.memo else '' }}</textarea>
+
+            <div class="form-buttons">
+                <button type="submit" class="btn btn-main">保存する</button>
+                {% if edit_item %}
+                <a class="btn btn-sub" href="{{ url_for('item.group_items', group_id=current_group.id) }}">キャンセル</a>
+                {% endif %}
+            </div>
+        </form>
+
+        <!-- グループ追加 -->
+        <div class="group-add">
+            <h2>グループの追加</h2>
+            <form method="post" action="{{ url_for('item.group_add') }}">
+                <label>グループ名</label>
+                <input type="text" name="name" required placeholder="例：課題">
+                <label>色</label>
+                <input type="color" name="color" value="#4dabf7">
+                <div class="form-buttons">
+                    <button type="submit" class="btn btn-main">追加する</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
 {% endblock %}
