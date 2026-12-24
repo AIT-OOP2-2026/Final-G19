@@ -1,0 +1,15 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: sans-serif; background: #f5f7fa; color: #333; }
+.layout { display: flex; min-height: 100vh; }
+.sidebar { width: 200px; background: #fff; border-right: 1px solid #e0e4e8; padding: 16px; }
+.logo { font-weight: bold; font-size: 16px; margin-bottom: 20px; }
+.group-tabs { display: flex; flex-direction: column; gap: 8px; }
+.tab-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; text-decoration: none; color: #333; border-radius: 6px; }
+.tab-item:hover { background: #f0f4f8; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.tab-add { margin-top: 12px; padding: 8px 12px; font-size: 13px; color: #3b82f6; text-decoration: none; }
+.main-content { flex: 1; padding: 20px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.view-switch a { padding: 6px 14px; border: 1px solid #cbd5e1; border-radius: 6px; text-decoration: none; color: #333; margin-left: 6px; background: #fff; }
+.view-switch a.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }

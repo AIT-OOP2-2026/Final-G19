@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block page_title %}{{ current_group.name if current_group else 'グループ' }}{% endblock %}
+{% block content %}
+<!-- TODO: k25061 左にアイテム一覧テーブル、右に追加・編集・削除フォームを実装 -->
+<p>ここに「{{ current_group.name if current_group else '' }}」のアイテム一覧と追加・編集・削除フォームが入ります</p>
+{% endblock %}
