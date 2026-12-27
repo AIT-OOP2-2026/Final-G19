@@ -13,3 +13,26 @@ body { font-family: sans-serif; background: #f5f7fa; color: #333; }
 .view-switch a { padding: 6px 14px; border: 1px solid #cbd5e1; border-radius: 6px; text-decoration: none; color: #333; margin-left: 6px; background: #fff; }
 .view-switch a.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+/* ===== 画面B：一覧表示 ===== */
+.alert-area { margin-bottom: 24px; }
+.alert-area h2 { font-size: 18px; margin-bottom: 12px; }
+.alert-list {display: flex; flex-wrap: wrap; gap: 10px; }
+.alert-item { flex: 1 1 220px; padding: 12px; background: #fff0f0; border-left: 5px solid #e05252; border-radius: 8px; }
+.alert-item strong { display: block; margin-bottom: 5px; }
+.alert-item span { font-size: 13px; color: #555; }
+/* グループカード */
+.group-card { background: #fff; border: 1px solid #e0e4e8; border-top: 4px solid var(--group-color); border-radius: 10px; padding: 16px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05); }
+.group-card h2 { color: var(--group-color); font-size: 18px; margin-bottom: 12px; }
+/* アイテム */
+.dashboard-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px; margin-bottom: 8px; border-radius: 7px; background: #f3f5f8; }
+.item-info { display: flex; flex-direction: column; gap: 4px; }
+.item-date { font-size: 13px; color: #555; white-space: nowrap; }
+/* 期限までの日数による色分け */
+.dashboard-item.days-urgent { background: #ffe1e1; }
+.dashboard-item.days-soon { background: #fff0dc; }
+/* 食材の期限種類 */
+.item-kind { font-size: 12px; font-weight: bold; }
+.kind-shohi { color: #d94848; }
+.kind-shomi { color: #2878bd; }
+/* アイテムがない場合 */
+.dashboard-empty { color: #888; font-size: 14px;}
